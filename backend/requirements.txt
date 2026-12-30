@@ -17,6 +17,7 @@ feast
 langgraph
 langchain
 langchain-ollama
+langchain-groq
 langchain-community
 qdrant-client>=1.7.0
 dnspython

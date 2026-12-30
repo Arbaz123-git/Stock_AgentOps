@@ -8,27 +8,36 @@ from datetime import datetime
 import os
 from langchain_core.messages import SystemMessage, AIMessage
 
-from src.agents.tools import get_stock_predictions, get_stock_news, TOOLS_LIST
+from src.agents.tools import get_stock_news
 from logger.logger import get_logger
 
 logger = get_logger()
 
 
-# LLM setup (Ollama)
+# LLM setup: Groq if GROQ_API_KEY is set, otherwise Ollama
 try:
-    from langchain_ollama import ChatOllama
+    if os.getenv("GROQ_API_KEY"):
+        from langchain_groq import ChatGroq
 
-    llm = ChatOllama(
-        model="gpt-oss:20b-cloud",
-        temperature=0.3,
-        base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    ).bind_tools(TOOLS_LIST)
+        llm = ChatGroq(
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+            temperature=0.3,
+        )
+    else:
+        from langchain_ollama import ChatOllama
+
+        llm = ChatOllama(
+            model=os.getenv("OLLAMA_MODEL", "gpt-oss:20b-cloud"),
+            temperature=0.3,
+            base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        )
 
 except Exception as e:
     print(f"⚠️ LLM Init Error: {e}")
+    init_error = str(e)
     class Mock:
         def invoke(self, *args, **kwargs):
-            return AIMessage(content=f"Mock response: LLM unavailable. Error: {e}")
+            return AIMessage(content=f"Mock response: LLM unavailable. Error: {init_error}")
     llm = Mock()
 
 
